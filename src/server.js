@@ -9,15 +9,24 @@ const authRoutes = require('./routes/auth');
 const searchRoutes = require('./routes/search');
 const adminRoutes = require('./routes/admin');
 const profileRoutes = require('./routes/profile');
+const fileRoutes = require('./routes/files');
+const paymentRoutes = require('./routes/payments');
+const commentRoutes = require('./routes/comments');
+const exportRoutes = require('./routes/export');
+const { authenticate } = require('./middleware/auth');
 
 app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/admin', adminRoutes);
 app.use('/profile', profileRoutes);
+app.use('/api/files', fileRoutes);
+app.use('/api/payments', authenticate, paymentRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/export', authenticate, exportRoutes);
 
 app.get('/', (req, res) => {
-  res.json({ status: 'ok', version: '1.0.0' });
+  res.json({ status: 'ok', version: '2.0.0' });
 });
 
 app.listen(4000, () => {
