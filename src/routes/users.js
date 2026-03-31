@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const { buildWhereClause, sanitizeSearch } = require('../utils/sanitize');
 
-// GET user by ID - safe version (parameterized)
+// GET user by ID
 router.get('/:id', async (req, res) => {
   try {
     const [rows] = await db.query('SELECT id, name, email FROM users WHERE id = ?', [req.params.id]);
@@ -14,14 +14,18 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// GET all users with optional filters
+// GET all users with filters + sorting
 router.get('/', async (req, res) => {
   try {
     const filters = {};
     if (req.query.role) filters.role = req.query.role;
     if (req.query.status) filters.status = req.query.status;
 
-    const { clause, values } = buildWhereClause(filters);
+    const { clause, values } = buildWhereClause(filters, {
+      orderBy: req.query.sort,
+      orderDir: req.query.dir,
+      like: req.query.search ? { name: req.query.search } : undefined,
+    });
     const [rows] = await db.query(`SELECT id, name, email, role FROM users ${clause}`, values);
     res.json(rows);
   } catch (err) {
