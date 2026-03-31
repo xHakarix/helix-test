@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = 'super-secret-key-change-me';
+const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-change-me';
 
 router.post('/login', (req, res) => {
   const { username, password } = req.body;
