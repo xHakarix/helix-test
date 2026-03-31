@@ -25,3 +25,9 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
+
+// XSS vulnerability - reflects user input without encoding
+router.get('/preview', (req, res) => {
+  const name = req.query.name;
+  res.send(`<html><body><h1>Hello ${name}</h1></body></html>`);
+});
