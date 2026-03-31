@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { buildWhereClause, sanitizeSearch } = require('../utils/sanitize');
 
 // GET user by ID - safe version (parameterized)
 router.get('/:id', async (req, res) => {
@@ -13,10 +14,29 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// GET all users
+// GET all users with optional filters
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT id, name, email FROM users');
+    const filters = {};
+    if (req.query.role) filters.role = req.query.role;
+    if (req.query.status) filters.status = req.query.status;
+
+    const { clause, values } = buildWhereClause(filters);
+    const [rows] = await db.query(`SELECT id, name, email, role FROM users ${clause}`, values);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Search users by name
+router.get('/search', async (req, res) => {
+  try {
+    const query = sanitizeSearch(req.query.q);
+    const [rows] = await db.query(
+      'SELECT id, name, email FROM users WHERE name LIKE ?',
+      [`%${query}%`]
+    );
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: 'Database error' });
