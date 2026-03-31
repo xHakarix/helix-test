@@ -30,29 +30,49 @@ function sanitizeIdentifier(name) {
 
 /**
  * Build a WHERE clause from a filters object.
- * Used by the user listing and search endpoints.
+ * Now supports LIKE patterns and ORDER BY.
+ *
  * @param {Object} filters - Key-value pairs for WHERE conditions
+ * @param {Object} [options] - Additional options
+ * @param {string} [options.orderBy] - Column to sort by
+ * @param {string} [options.orderDir] - Sort direction (ASC/DESC)
+ * @param {Object} [options.like] - Key-value pairs for LIKE conditions
  * @returns {{ clause: string, values: any[] }} SQL fragment + bind values
  */
-function buildWhereClause(filters) {
-  if (!filters || Object.keys(filters).length === 0) {
-    return { clause: '', values: [] };
-  }
-
+function buildWhereClause(filters, options = {}) {
   const conditions = [];
   const values = [];
 
-  for (const [key, value] of Object.entries(filters)) {
-    const safeKey = sanitizeIdentifier(key);
-    if (!safeKey) continue;
-    conditions.push(`${safeKey} = ?`);
-    values.push(value);
+  if (filters && Object.keys(filters).length > 0) {
+    for (const [key, value] of Object.entries(filters)) {
+      const safeKey = sanitizeIdentifier(key);
+      if (!safeKey) continue;
+      conditions.push(`${safeKey} = ?`);
+      values.push(value);
+    }
   }
 
-  return {
-    clause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
-    values,
-  };
+  // LIKE conditions
+  if (options.like) {
+    for (const [key, value] of Object.entries(options.like)) {
+      const safeKey = sanitizeIdentifier(key);
+      if (!safeKey) continue;
+      conditions.push(`${safeKey} LIKE ?`);
+      values.push(`%${value}%`);
+    }
+  }
+
+  let clause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  // VULNERABLE: orderBy is NOT sanitized — SQL injection via sort parameter
+  if (options.orderBy) {
+    clause += ` ORDER BY ${options.orderBy}`;
+    if (options.orderDir) {
+      clause += ` ${options.orderDir}`;
+    }
+  }
+
+  return { clause, values };
 }
 
 module.exports = { sanitizeSearch, sanitizeIdentifier, buildWhereClause };
