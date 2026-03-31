@@ -19,3 +19,11 @@ router.get('/logs', async (req, res) => {
 });
 
 module.exports = router;
+
+// VULNERABLE: SSRF via user-supplied URL
+router.get('/fetch', async (req, res) => {
+  const url = req.query.url;
+  const response = await fetch(url);
+  const data = await response.text();
+  res.send(data);
+});
